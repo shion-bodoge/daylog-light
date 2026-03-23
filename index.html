@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>でいログ ライト版</title>
+  <style>
+    :root{
+      --bg1:#fffaf6;
+      --bg2:#fff2e8;
+      --card:#ffffffcc;
+      --line:#efd8c7;
+      --text:#4a3f39;
+      --muted:#7a6c64;
+      --accent:#f2b27a;
+      --accent-strong:#e49a59;
+      --shadow:0 10px 30px rgba(140,94,46,.12);
+      --radius:22px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(900px 500px at 10% 0%, rgba(255,220,190,.6), transparent 60%),
+        radial-gradient(800px 500px at 100% 0%, rgba(255,235,220,.75), transparent 55%),
+        linear-gradient(180deg,var(--bg1),var(--bg2));
+      min-height:100vh;
+      padding:28px;
+    }
+    button,input,textarea,select{ font:inherit; }
+    .wrap{ max-width:1100px; margin:0 auto; display:grid; gap:18px; }
+    .hero,.card,.modalBody{
+      background:var(--card);
+      backdrop-filter:blur(8px);
+      border:1px solid rgba(255,255,255,.7);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .hero{ padding:26px; display:grid; grid-template-columns:1.35fr .95fr; gap:18px; align-items:center; }
+    h1,h2,h3,p{ margin:0; }
+    .eyebrow{ color:var(--accent-strong); font-weight:700; font-size:13px; margin-bottom:8px; letter-spacing:.04em; }
+    .title{ font-size:clamp(28px,4vw,42px); line-height:1.15; margin-bottom:10px; }
+    .desc{ color:var(--muted); line-height:1.7; }
+    .grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .card{ padding:22px; }
+    .cardHeader{ display:flex; justify-content:space-between; align-items:flex-end; gap:10px; margin-bottom:14px; }
+    .cardTitle{ font-size:22px; }
+    .small{ color:var(--muted); font-size:13px; }
+    .statusBox,.settingItem,.checkItem,.taskItem,.detailBlock{
+      background:rgba(255,255,255,.72);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px 16px;
+    }
+    .statusBox{ display:grid; gap:14px; border-radius:18px; padding:18px; }
+    .statusRow{ display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; }
+    .todayBadge{
+      display:inline-flex; align-items:center; gap:8px; background:#fff4ea; color:#9a5e2f;
+      border:1px solid #f1c89f; padding:8px 12px; border-radius:999px; font-size:14px; font-weight:700;
+    }
+    .checkList,.taskList,.settingList,.barWrap,.settingGrid{ display:grid; gap:10px; }
+    .checkItem{ display:flex; align-items:flex-start; gap:10px; }
+    .checkItem input,.taskItem input[type="checkbox"]{ width:18px; height:18px; margin-top:2px; accent-color:var(--accent-strong); flex:0 0 auto; }
+    .taskItem{ display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
+    .btn{ border:1px solid var(--line); background:rgba(255,255,255,.88); color:var(--text); border-radius:12px; padding:8px 12px; cursor:pointer; }
+    .btn.primary{ background:#fff4ea; color:#9a5e2f; border-color:#f1c89f; }
+    .btn.ghost{ padding:6px 10px; }
+    .btnRow{ display:flex; gap:8px; flex-wrap:wrap; }
+    .logInput,.textInput{
+      width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:12px;
+      background:rgba(255,255,255,.88); color:var(--text);
+    }
+    .memo{
+      min-height:140px; width:100%; resize:vertical; border:1px solid var(--line);
+      border-radius:16px; padding:14px; color:var(--text); background:rgba(255,255,255,.82);
+    }
+    .taskFooter{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; }
+    .taskMeta{ color:var(--muted); font-size:13px; }
+    .barRow{ display:grid; grid-template-columns:72px 1fr 48px; gap:10px; align-items:center; font-size:14px; }
+    .bar{ height:12px; background:#f7e7d8; border-radius:999px; overflow:hidden; }
+    .fill{ height:100%; border-radius:999px; background:linear-gradient(90deg,var(--accent),var(--accent-strong)); }
+    .modal{ position:fixed; inset:0; background:rgba(74,63,57,.25); display:none; align-items:center; justify-content:center; padding:20px; z-index:30; }
+    .modal.open{ display:flex; }
+    .modalBody{ width:min(860px,100%); max-height:88vh; overflow:auto; padding:22px; }
+    .sectionTitle{ font-size:18px; font-weight:800; margin-bottom:10px; color:#8c5e2e; }
+    .inlineGrid2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .inlineGrid3{ display:grid; grid-template-columns:1fr 1fr auto; gap:8px; }
+    .sortRow{ display:flex; gap:6px; align-items:center; }
+    .iconBtn{ border:1px solid var(--line); background:#fff; border-radius:10px; padding:4px 8px; cursor:pointer; }
+    .footerNote{ text-align:center; color:var(--muted); font-size:13px; padding:4px 0 12px; }
+    .toast{
+      position:fixed; right:24px; bottom:24px; z-index:60; background:rgba(255,255,255,.96); color:var(--text);
+      border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:12px 16px; font-size:14px;
+      opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+    }
+    .toast.show{ opacity:1; transform:translateY(0); }
+    @media (max-width:900px){ .hero,.grid,.inlineGrid2,.inlineGrid3{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">迷わず1日を進めるライト版</div>
+        <h1 class="title" id="appTitle">でいログ ライト版</h1>
+        <p class="desc" id="appSubtitle">今日やることを決めて、1日を少し進めるためのシンプルなデイログです。</p>
+      </div>
+      <div class="statusBox">
+        <div class="statusRow">
+          <span class="todayBadge" id="todayBadge">📅 今日：読み込み中...</span>
+          <div class="btnRow">
+            <button class="btn primary" id="openSettingsBtn" type="button">設定を開く</button>
+            <button class="btn" id="resetSettingsBtn" type="button">設定を初期化</button>
+          </div>
+        </div>
+        <p class="small">※ データはブラウザ内（localStorage）に保存されます。</p>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card" id="panelTodayTasks">
+        <div class="cardHeader">
+          <div>
+            <h2 class="cardTitle">今日のタスク</h2>
+            <p class="small">最大3つくらいにしぼるのがおすすめです</p>
+          </div>
+        </div>
+        <div class="btnRow" style="margin-bottom:12px;">
+          <button class="btn" id="applyTodayTemplateBtn" type="button">テンプレ</button>
+          <button class="btn" id="clearTodayTasksBtn" type="button">クリア</button>
+        </div>
+        <div class="taskList" id="todayTaskList"></div>
+        <div class="taskFooter">
+          <button class="btn primary" id="addTodayTaskBtn" type="button">＋ タスク追加</button>
+          <div class="taskMeta" id="todayTaskMeta">0 / 0</div>
+        </div>
+        <div class="statusBox" style="margin-top:14px;padding:14px;">
+          <div class="statusRow">
+            <strong>達成率</strong>
+            <span id="todayTaskRateText">0%</span>
+          </div>
+          <div class="bar"><div class="fill" id="todayTaskRateBar" style="width:0%;"></div></div>
+        </div>
+      </article>
+
+      <article class="card" id="panelTodayCheck">
+        <div class="cardHeader">
+          <div>
+            <h2 class="cardTitle">今日のチェック</h2>
+            <p class="small">完璧でなくても、1つできたら前進です</p>
+          </div>
+        </div>
+        <div class="checkList" id="todayCheckList"></div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card" id="panelTodayLogs">
+        <div class="cardHeader">
+          <div>
+            <h2 class="cardTitle">今日の作業記録</h2>
+            <p class="small">ざっくりの時間でOKです</p>
+          </div>
+        </div>
+        <div class="barWrap" id="todayLogList"></div>
+        <div class="statusBox" style="margin-top:14px;padding:14px;">
+          <div class="statusRow">
+            <strong>今日の合計</strong>
+            <span id="todayTotal">0h</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" id="panelMemo">
+        <div class="cardHeader">
+          <div>
+            <h2 class="cardTitle">ひとこと振り返り</h2>
+            <p class="small">今日できたこと、明日の最初の一手を書いておけます</p>
+          </div>
+        </div>
+        <textarea id="memoBox" class="memo" placeholder="今日できたこと / 明日やること"></textarea>
+      </article>
+    </section>
+
+    <p class="footerNote">ライト版では、迷わず使えるように必要な要素だけを残しています。</p>
+  </div>
+
+  <div class="modal" id="settingsModal">
+    <div class="modalBody">
+      <div class="statusRow" style="margin-bottom:16px;">
+        <div>
+          <h2 class="cardTitle">設定</h2>
+          <p class="small">必要な設定だけを残したライト版です</p>
+        </div>
+        <button class="btn" id="closeSettingsBtnTop" type="button">閉じる</button>
+      </div>
+
+      <div class="settingGrid">
+        <section>
+          <div class="sectionTitle">基本設定</div>
+          <div class="settingItem">
+            <div class="settingGrid">
+              <input id="settingTitle" class="textInput" type="text" placeholder="タイトル">
+              <textarea id="settingSubtitle" class="memo" style="min-height:90px;" placeholder="サブタイトル"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="sectionTitle">チェック項目の設定</div>
+          <div class="settingList" id="settingCheckList"></div>
+          <button class="btn primary" id="addCheckItemBtn" type="button">チェック項目を追加</button>
+        </section>
+
+        <section>
+          <div class="sectionTitle">作業ログの設定</div>
+          <div class="settingList" id="settingLogList"></div>
+          <button class="btn primary" id="addLogItemBtn" type="button">作業ログ項目を追加</button>
+        </section>
+
+        <section>
+          <div class="sectionTitle">今日のタスクの設定</div>
+          <div class="settingList" id="settingTaskTemplateList"></div>
+        </section>
+
+        <div class="statusRow">
+          <button class="btn primary" id="saveSettingsBtn" type="button">設定を保存</button>
+          <button class="btn" id="closeSettingsBtnBottom" type="button">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">保存しました</div>
+
+  <script>
+    const dayMap = ['日','月','火','水','木','金','土'];
+    const defaultSettings = {
+      appTitle: 'でいログ ライト版',
+      appSubtitle: '今日やることを決めて、1日を少し進めるためのシンプルなデイログです。',
+      checkItems: [
+        { id:'check_main', label:'メイン作業を1つ進めた' },
+        { id:'check_walk', label:'外の空気を吸った / 少し動いた' },
+        { id:'check_food', label:'ごはんと水分をちゃんととった' },
+        { id:'check_next', label:'明日の最初の1手を決めた' }
+      ],
+      logItems: [
+        { id:'create', label:'制作', unit:'h', placeholder:'2' },
+        { id:'study', label:'勉強', unit:'h', placeholder:'1' },
+        { id:'work', label:'仕事', unit:'h', placeholder:'0' },
+        { id:'other', label:'その他', unit:'h', placeholder:'1' }
+      ],
+      taskTemplates: {
+        '月':['今日いちばん進めること'],
+        '火':['今日いちばん進めること'],
+        '水':['今日いちばん進めること'],
+        '木':['今日いちばん進めること'],
+        '金':['今日いちばん進めること'],
+        '土':['今日いちばん進めること'],
+        '日':['休む / 整える']
+      }
+    };
+
+    const now = new Date();
+    const today = dayMap[now.getDay()];
+    const todayKey = formatDateKey(now);
+    let settings = loadSettings();
+    let settingsDraft = null;
+    let settingsSnapshot = null;
+    let toastTimer = null;
+
+    const appTitle = document.getElementById('appTitle');
+    const appSubtitle = document.getElementById('appSubtitle');
+    const todayBadge = document.getElementById('todayBadge');
+    const memoBox = document.getElementById('memoBox');
+    const todayCheckList = document.getElementById('todayCheckList');
+    const todayTaskList = document.getElementById('todayTaskList');
+    const todayTaskMeta = document.getElementById('todayTaskMeta');
+    const todayTaskRateText = document.getElementById('todayTaskRateText');
+    const todayTaskRateBar = document.getElementById('todayTaskRateBar');
+    const addTodayTaskBtn = document.getElementById('addTodayTaskBtn');
+    const applyTodayTemplateBtn = document.getElementById('applyTodayTemplateBtn');
+    const clearTodayTasksBtn = document.getElementById('clearTodayTasksBtn');
+    const todayLogList = document.getElementById('todayLogList');
+    const todayTotal = document.getElementById('todayTotal');
+
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    const closeSettingsBtnTop = document.getElementById('closeSettingsBtnTop');
+    const closeSettingsBtnBottom = document.getElementById('closeSettingsBtnBottom');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+    const settingTitle = document.getElementById('settingTitle');
+    const settingSubtitle = document.getElementById('settingSubtitle');
+    const settingCheckList = document.getElementById('settingCheckList');
+    const settingLogList = document.getElementById('settingLogList');
+    const settingTaskTemplateList = document.getElementById('settingTaskTemplateList');
+    const addCheckItemBtn = document.getElementById('addCheckItemBtn');
+    const addLogItemBtn = document.getElementById('addLogItemBtn');
+    const toast = document.getElementById('toast');
+
+    init();
+
+    function init(){
+      bindBaseEvents();
+      renderAll();
+    }
+
+    function bindBaseEvents(){
+      memoBox.addEventListener('input', () => {
+        localStorage.setItem(`dashboard_light_memo_${todayKey}`, memoBox.value);
+      });
+
+      addTodayTaskBtn.addEventListener('click', addTodayTask);
+      applyTodayTemplateBtn.addEventListener('click', applyTodayTemplate);
+      clearTodayTasksBtn.addEventListener('click', () => {
+        saveTodayTasks([]);
+        renderTodayTasks();
+      });
+
+      openSettingsBtn.addEventListener('click', openSettingsModal);
+      closeSettingsBtnTop.addEventListener('click', closeSettingsModal);
+      closeSettingsBtnBottom.addEventListener('click', closeSettingsModal);
+      saveSettingsBtn.addEventListener('click', onSaveSettings);
+
+      resetSettingsBtn.addEventListener('click', () => {
+        localStorage.removeItem('dashboard_light_settings');
+        settings = clone(defaultSettings);
+        renderAll();
+        showToast('設定を初期化しました');
+      });
+
+      addCheckItemBtn.addEventListener('click', () => {
+        settingsDraft.checkItems.push({ id: safeId(`check_${cryptoRandom()}`), label: '新しいチェック項目' });
+        renderSettingsModal();
+      });
+
+      addLogItemBtn.addEventListener('click', () => {
+        settingsDraft.logItems.push({ id: safeId(`log_${cryptoRandom()}`), label: '新しいログ項目', unit: 'h', placeholder: '' });
+        renderSettingsModal();
+      });
+    }
+
+    function renderAll(){
+      appTitle.textContent = settings.appTitle;
+      appSubtitle.textContent = settings.appSubtitle;
+      todayBadge.textContent = `📅 今日：${today}曜日`;
+      renderTodayChecks();
+      renderTodayTasks();
+      renderTodayLogInputs();
+      loadTodayState();
+    }
+
+    function renderTodayChecks(){
+      todayCheckList.innerHTML = '';
+      settings.checkItems.forEach(item => {
+        const label = document.createElement('label');
+        label.className = 'checkItem';
+        label.innerHTML = `<input type="checkbox" data-check-id="${item.id}"><span>${escapeHtml(item.label)}</span>`;
+        todayCheckList.appendChild(label);
+      });
+      document.querySelectorAll('[data-check-id]').forEach(input => {
+        input.addEventListener('change', () => {
+          localStorage.setItem(`dashboard_light_check_${todayKey}_${input.dataset.checkId}`, String(input.checked));
+        });
+      });
+    }
+
+    function renderTodayTasks(){
+      const tasks = getTodayTasks();
+      todayTaskList.innerHTML = '';
+      tasks.forEach((task, index) => {
+        const row = document.createElement('div');
+        row.className = 'taskItem';
+        row.innerHTML = `
+          <input type="checkbox" data-task-index="${index}" ${task.done ? 'checked' : ''}>
+          <input class="textInput" type="text" data-task-text="${index}" value="${escapeAttr(task.text)}" placeholder="今日やることを書く">
+          <button class="btn" type="button" data-remove-task="${index}">削除</button>
+        `;
+        todayTaskList.appendChild(row);
+      });
+      bindTodayTaskEvents();
+      updateTodayTaskProgress();
+    }
+
+    function bindTodayTaskEvents(){
+      todayTaskList.querySelectorAll('[data-task-index]').forEach(input => {
+        input.addEventListener('change', () => {
+          const tasks = getTodayTasks();
+          const i = Number(input.dataset.taskIndex);
+          if (!tasks[i]) return;
+          tasks[i].done = input.checked;
+          saveTodayTasks(tasks);
+          updateTodayTaskProgress();
+        });
+      });
+
+      todayTaskList.querySelectorAll('[data-task-text]').forEach(input => {
+        input.addEventListener('input', () => {
+          const tasks = getTodayTasks();
+          const i = Number(input.dataset.taskText);
+          if (!tasks[i]) return;
+          tasks[i].text = input.value;
+          saveTodayTasks(tasks);
+          updateTodayTaskProgress();
+        });
+      });
+
+      todayTaskList.querySelectorAll('[data-remove-task]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tasks = getTodayTasks();
+          tasks.splice(Number(btn.dataset.removeTask), 1);
+          saveTodayTasks(tasks);
+          renderTodayTasks();
+        });
+      });
+    }
+
+    function addTodayTask(){
+      const tasks = getTodayTasks();
+      tasks.push({ text:'', done:false });
+      saveTodayTasks(tasks);
+      renderTodayTasks();
+    }
+
+    function applyTodayTemplate(){
+      const template = settings.taskTemplates[today] || [];
+      saveTodayTasks(template.map(text => ({ text:String(text), done:false })));
+      renderTodayTasks();
+    }
+
+    function getTodayTasks(){
+      try {
+        const raw = localStorage.getItem(`dashboard_light_tasks_${todayKey}`);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveTodayTasks(tasks){
+      localStorage.setItem(`dashboard_light_tasks_${todayKey}`, JSON.stringify(tasks));
+    }
+
+    function calculateTaskRate(tasks){
+      const valid = tasks.filter(t => String(t.text || '').trim() !== '');
+      const done = valid.filter(t => t.done).length;
+      const total = valid.length;
+      return { done, total, rate: total ? Math.round((done / total) * 100) : 0 };
+    }
+
+    function updateTodayTaskProgress(){
+      const { done, total, rate } = calculateTaskRate(getTodayTasks());
+      todayTaskMeta.textContent = `${done} / ${total}`;
+      todayTaskRateText.textContent = `${rate}%`;
+      todayTaskRateBar.style.width = `${rate}%`;
+    }
+
+    function renderTodayLogInputs(){
+      todayLogList.innerHTML = '';
+      settings.logItems.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'barRow';
+        row.innerHTML = `
+          <div>${escapeHtml(item.label)}</div>
+          <input class="logInput" type="number" min="0" max="24" step="0.5" data-log-id="${item.id}" placeholder="${escapeAttr(item.placeholder || '')}">
+          <div>${escapeHtml(item.unit || 'h')}</div>
+        `;
+        todayLogList.appendChild(row);
+      });
+
+      document.querySelectorAll('[data-log-id]').forEach(input => {
+        input.addEventListener('input', () => {
+          localStorage.setItem(`dashboard_light_log_${todayKey}_${input.dataset.logId}`, input.value);
+          updateTodayTotal();
+        });
+      });
+    }
+
+    function updateTodayTotal(){
+      const total = settings.logItems
+        .map(item => parseFloat(localStorage.getItem(`dashboard_light_log_${todayKey}_${item.id}`) || '0') || 0)
+        .reduce((a,b)=>a+b,0);
+      todayTotal.textContent = `${trimNumber(total)}h`;
+    }
+
+    function loadTodayState(){
+      document.querySelectorAll('[data-check-id]').forEach(input => {
+        input.checked = localStorage.getItem(`dashboard_light_check_${todayKey}_${input.dataset.checkId}`) === 'true';
+      });
+      memoBox.value = localStorage.getItem(`dashboard_light_memo_${todayKey}`) || '';
+      document.querySelectorAll('[data-log-id]').forEach(input => {
+        input.value = localStorage.getItem(`dashboard_light_log_${todayKey}_${input.dataset.logId}`) || '';
+      });
+      updateTodayTotal();
+      updateTodayTaskProgress();
+    }
+
+    function openSettingsModal(){
+      settingsDraft = clone(settings);
+      settingsSnapshot = clone(settings);
+      renderSettingsModal();
+      settingsModal.classList.add('open');
+    }
+
+    function hasSettingsUnsavedChanges(){
+      if (!settingsDraft || !settingsSnapshot) return false;
+      return JSON.stringify(settingsDraft) !== JSON.stringify(settingsSnapshot);
+    }
+
+    function closeSettingsModal(){
+      if (hasSettingsUnsavedChanges()) {
+        const ok = window.confirm('設定に未保存の変更があります。保存せずに閉じますか？');
+        if (!ok) return;
+      }
+      settingsModal.classList.remove('open');
+      settingsDraft = null;
+      settingsSnapshot = null;
+    }
+
+    function onSaveSettings(){
+      saveSettings(settingsDraft);
+      settingsSnapshot = null;
+      closeSettingsModal();
+      renderAll();
+      showToast('設定を保存しました');
+    }
+
+    function renderSettingsModal(){
+      settingTitle.value = settingsDraft.appTitle;
+      settingSubtitle.value = settingsDraft.appSubtitle;
+
+      renderSortableSettingList(settingCheckList, settingsDraft.checkItems, (item, index) => `
+        <div class="inlineGrid3">
+          <input class="textInput" data-check-label="${index}" value="${escapeAttr(item.label)}" placeholder="表示名">
+          <div class="sortRow">
+            <button class="iconBtn" type="button" data-move-check="up:${index}">↑</button>
+            <button class="iconBtn" type="button" data-move-check="down:${index}">↓</button>
+          </div>
+          <button class="btn" type="button" data-remove-check="${index}">削除</button>
+        </div>
+      `);
+
+      renderSortableSettingList(settingLogList, settingsDraft.logItems, (item, index) => `
+        <div class="inlineGrid3">
+          <input class="textInput" data-log-label="${index}" value="${escapeAttr(item.label)}" placeholder="表示名">
+          <input class="textInput" data-log-unit="${index}" value="${escapeAttr(item.unit || 'h')}" placeholder="単位">
+          <button class="btn" type="button" data-remove-log="${index}">削除</button>
+        </div>
+        <div class="inlineGrid3" style="margin-top:8px;">
+          <input class="textInput" data-log-placeholder="${index}" value="${escapeAttr(item.placeholder || '')}" placeholder="プレースホルダー">
+          <div class="sortRow">
+            <button class="iconBtn" type="button" data-move-log="up:${index}">↑</button>
+            <button class="iconBtn" type="button" data-move-log="down:${index}">↓</button>
+          </div>
+          <div></div>
+        </div>
+      `);
+
+      settingTaskTemplateList.innerHTML = '';
+      dayMap.forEach(day => {
+        const row = document.createElement('div');
+        row.className = 'settingItem';
+        row.innerHTML = `
+          <div style="font-weight:700;margin-bottom:8px;">${day}曜日</div>
+          <textarea class="memo" style="min-height:70px;" data-template-day="${day}" placeholder="1行に1つずつタスクを書く">${escapeHtml((settingsDraft.taskTemplates[day] || []).join('\n'))}</textarea>
+        `;
+        settingTaskTemplateList.appendChild(row);
+      });
+
+      bindSettingsModalEvents();
+    }
+
+    function bindSettingsModalEvents(){
+      settingTitle.oninput = () => settingsDraft.appTitle = settingTitle.value;
+      settingSubtitle.oninput = () => settingsDraft.appSubtitle = settingSubtitle.value;
+
+      settingCheckList.querySelectorAll('[data-check-label]').forEach(input => {
+        input.oninput = () => settingsDraft.checkItems[Number(input.dataset.checkLabel)].label = input.value;
+      });
+      settingCheckList.querySelectorAll('[data-remove-check]').forEach(btn => {
+        btn.onclick = () => { settingsDraft.checkItems.splice(Number(btn.dataset.removeCheck), 1); renderSettingsModal(); };
+      });
+      settingCheckList.querySelectorAll('[data-move-check]').forEach(btn => {
+        btn.onclick = () => {
+          const [dir, idx] = btn.dataset.moveCheck.split(':');
+          settingsDraft.checkItems = moveItem(settingsDraft.checkItems, Number(idx), dir);
+          renderSettingsModal();
+        };
+      });
+
+      settingLogList.querySelectorAll('[data-log-label]').forEach(input => {
+        input.oninput = () => settingsDraft.logItems[Number(input.dataset.logLabel)].label = input.value;
+      });
+      settingLogList.querySelectorAll('[data-log-unit]').forEach(input => {
+        input.oninput = () => settingsDraft.logItems[Number(input.dataset.logUnit)].unit = input.value;
+      });
+      settingLogList.querySelectorAll('[data-log-placeholder]').forEach(input => {
+        input.oninput = () => settingsDraft.logItems[Number(input.dataset.logPlaceholder)].placeholder = input.value;
+      });
+      settingLogList.querySelectorAll('[data-remove-log]').forEach(btn => {
+        btn.onclick = () => { settingsDraft.logItems.splice(Number(btn.dataset.removeLog), 1); renderSettingsModal(); };
+      });
+      settingLogList.querySelectorAll('[data-move-log]').forEach(btn => {
+        btn.onclick = () => {
+          const [dir, idx] = btn.dataset.moveLog.split(':');
+          settingsDraft.logItems = moveItem(settingsDraft.logItems, Number(idx), dir);
+          renderSettingsModal();
+        };
+      });
+
+      settingTaskTemplateList.querySelectorAll('[data-template-day]').forEach(input => {
+        input.oninput = () => {
+          settingsDraft.taskTemplates[input.dataset.templateDay] = input.value.split('\n').map(v => v.trim()).filter(Boolean);
+        };
+      });
+    }
+
+    function renderSortableSettingList(container, list, rowRenderer){
+      container.innerHTML = '';
+      list.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'settingItem';
+        row.innerHTML = rowRenderer(item, index);
+        container.appendChild(row);
+      });
+    }
+
+    function moveItem(arr, from, dir){
+      const to = dir === 'up' ? from - 1 : from + 1;
+      if (to < 0 || to >= arr.length) return arr;
+      const next = [...arr];
+      [next[from], next[to]] = [next[to], next[from]];
+      return next;
+    }
+
+    function showToast(message){
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1400);
+    }
+
+    function loadSettings(){
+      try {
+        const raw = localStorage.getItem('dashboard_light_settings');
+        if (!raw) return clone(defaultSettings);
+        return normalizeSettings(JSON.parse(raw));
+      } catch {
+        return clone(defaultSettings);
+      }
+    }
+
+    function saveSettings(nextSettings){
+      settings = normalizeSettings(nextSettings);
+      localStorage.setItem('dashboard_light_settings', JSON.stringify(settings));
+    }
+
+    function normalizeSettings(value){
+      const merged = clone(defaultSettings);
+      if (!value || typeof value !== 'object') return merged;
+      merged.appTitle = value.appTitle || merged.appTitle;
+      merged.appSubtitle = value.appSubtitle || merged.appSubtitle;
+      if (Array.isArray(value.checkItems) && value.checkItems.length) {
+        merged.checkItems = value.checkItems.map(item => ({ id: safeId(item.id) || safeId(`check_${cryptoRandom()}`), label: item.label || '未設定の項目' }));
+      }
+      if (Array.isArray(value.logItems) && value.logItems.length) {
+        merged.logItems = value.logItems.map(item => ({
+          id: safeId(item.id) || safeId(`log_${cryptoRandom()}`),
+          label: item.label || '未設定の項目',
+          unit: item.unit || 'h',
+          placeholder: item.placeholder || ''
+        }));
+      }
+      if (value.taskTemplates && typeof value.taskTemplates === 'object') {
+        dayMap.forEach(day => {
+          merged.taskTemplates[day] = Array.isArray(value.taskTemplates?.[day])
+            ? value.taskTemplates[day].map(v => String(v))
+            : merged.taskTemplates[day];
+        });
+      }
+      return merged;
+    }
+
+
+    function formatDateKey(date){
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function trimNumber(num){
+      return Number.isInteger(num) ? String(num) : String(num).replace(/\.0$/, '');
+    }
+
+    function clone(value){ return JSON.parse(JSON.stringify(value)); }
+    function safeId(value){ return String(value || '').trim().toLowerCase().replace(/[^a-z0-9_\-]/g, '_'); }
+    function cryptoRandom(){ return Math.random().toString(36).slice(2, 8); }
+    function escapeHtml(text){
+      return String(text)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+    function escapeAttr(text){ return escapeHtml(text); }
+  </script>
+</body>
+</html>
